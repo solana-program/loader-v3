@@ -59,9 +59,8 @@ export const getCreateBufferInstructions = async (
 
 // Deploys a small SBPFv3 program with the client payer as its upgrade authority,
 // then moves to the next slot since a program can't be closed in its deployment slot.
-// The ELF is agave's `programs/bpf_loader/test_elfs/out/sbpfv3_return_ok.so`.
 export const deployProgram = async (client: TestClient): Promise<{ program: Address; programData: Address }> => {
-    const elf = new Uint8Array(readFileSync(new URL('./test/fixtures/sbpfv3_return_ok.so', import.meta.url)));
+    const elf = new Uint8Array(readFileSync(new URL('./test/fixtures/sbpfv3_noop.so', import.meta.url)));
     const buffer = await generateKeyPairSigner();
     const program = await generateKeyPairSigner();
     const [programData] = await getProgramDerivedAddress({
