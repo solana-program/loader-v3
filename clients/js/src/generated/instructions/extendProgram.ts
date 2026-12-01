@@ -49,8 +49,8 @@ export type ExtendProgramInstruction<
     TProgram extends string = typeof LOADER_V3_PROGRAM_ADDRESS,
     TAccountProgramDataAccount extends string | AccountMeta<string> = string,
     TAccountProgramAccount extends string | AccountMeta<string> = string,
-    TAccountSystemProgram extends string | AccountMeta<string> = string,
-    TAccountPayer extends string | AccountMeta<string> = string,
+    TAccountSystemProgram extends string | AccountMeta<string> | undefined = undefined,
+    TAccountPayer extends string | AccountMeta<string> | undefined = undefined,
     TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
     InstructionWithData<ReadonlyUint8Array> &
@@ -60,10 +60,20 @@ export type ExtendProgramInstruction<
                 ? WritableAccount<TAccountProgramDataAccount>
                 : TAccountProgramDataAccount,
             TAccountProgramAccount extends string ? WritableAccount<TAccountProgramAccount> : TAccountProgramAccount,
-            TAccountSystemProgram extends string ? ReadonlyAccount<TAccountSystemProgram> : TAccountSystemProgram,
-            TAccountPayer extends string
-                ? WritableSignerAccount<TAccountPayer> & AccountSignerMeta<TAccountPayer>
-                : TAccountPayer,
+            ...(TAccountSystemProgram extends undefined
+                ? []
+                : [
+                      TAccountSystemProgram extends string
+                          ? ReadonlyAccount<TAccountSystemProgram>
+                          : TAccountSystemProgram,
+                  ]),
+            ...(TAccountPayer extends undefined
+                ? []
+                : [
+                      TAccountPayer extends string
+                          ? WritableSignerAccount<TAccountPayer> & AccountSignerMeta<TAccountPayer>
+                          : TAccountPayer,
+                  ]),
             ...TRemainingAccounts,
         ]
     >;
@@ -137,7 +147,7 @@ export function getExtendProgramInstruction<
     const programAddress = typeof programAddressInput === 'string' ? programAddressInput : programAddressInput.address;
 
     // Account meta helper.
-    const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
+    const getAccountMeta = getAccountMetaFactory(programAddress, 'omitted');
 
     // Original accounts.
     const originalAccounts = {
@@ -157,7 +167,7 @@ export function getExtendProgramInstruction<
             getAccountMeta('programAccount', accounts.programAccount),
             getAccountMeta('systemProgram', accounts.systemProgram),
             getAccountMeta('payer', accounts.payer),
-        ],
+        ].filter(<T>(x: T | undefined): x is T => x !== undefined),
         data: getExtendProgramInstructionDataEncoder().encode(args as ExtendProgramInstructionDataArgs),
         programAddress,
     } as ExtendProgramInstruction<
@@ -195,10 +205,10 @@ export function parseExtendProgramInstruction<TProgram extends string, TAccountM
         InstructionWithAccounts<TAccountMetas> &
         InstructionWithData<ReadonlyUint8Array>,
 ): ParsedExtendProgramInstruction<TProgram, TAccountMetas> {
-    if (instruction.accounts.length < 4) {
+    if (instruction.accounts.length < 2) {
         throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS, {
             actualAccountMetas: instruction.accounts.length,
-            expectedAccountMetas: 4,
+            expectedAccountMetas: 2,
         });
     }
     let accountIndex = 0;
@@ -207,9 +217,11 @@ export function parseExtendProgramInstruction<TProgram extends string, TAccountM
         accountIndex += 1;
         return accountMeta;
     };
+    let optionalAccountsRemaining = instruction.accounts.length - 2;
     const getNextOptionalAccount = () => {
-        const accountMeta = getNextAccount();
-        return accountMeta.address === LOADER_V3_PROGRAM_ADDRESS ? undefined : accountMeta;
+        if (optionalAccountsRemaining === 0) return undefined;
+        optionalAccountsRemaining -= 1;
+        return getNextAccount();
     };
     return {
         programAddress: instruction.programAddress,

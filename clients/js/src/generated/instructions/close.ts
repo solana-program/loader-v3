@@ -48,8 +48,8 @@ export type CloseInstruction<
     TProgram extends string = typeof LOADER_V3_PROGRAM_ADDRESS,
     TAccountBufferOrProgramDataAccount extends string | AccountMeta<string> = string,
     TAccountDestinationAccount extends string | AccountMeta<string> = string,
-    TAccountAuthority extends string | AccountMeta<string> = string,
-    TAccountProgramAccount extends string | AccountMeta<string> = string,
+    TAccountAuthority extends string | AccountMeta<string> | undefined = undefined,
+    TAccountProgramAccount extends string | AccountMeta<string> | undefined = undefined,
     TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
     InstructionWithData<ReadonlyUint8Array> &
@@ -61,10 +61,20 @@ export type CloseInstruction<
             TAccountDestinationAccount extends string
                 ? WritableAccount<TAccountDestinationAccount>
                 : TAccountDestinationAccount,
-            TAccountAuthority extends string
-                ? ReadonlySignerAccount<TAccountAuthority> & AccountSignerMeta<TAccountAuthority>
-                : TAccountAuthority,
-            TAccountProgramAccount extends string ? WritableAccount<TAccountProgramAccount> : TAccountProgramAccount,
+            ...(TAccountAuthority extends undefined
+                ? []
+                : [
+                      TAccountAuthority extends string
+                          ? ReadonlySignerAccount<TAccountAuthority> & AccountSignerMeta<TAccountAuthority>
+                          : TAccountAuthority,
+                  ]),
+            ...(TAccountProgramAccount extends undefined
+                ? []
+                : [
+                      TAccountProgramAccount extends string
+                          ? WritableAccount<TAccountProgramAccount>
+                          : TAccountProgramAccount,
+                  ]),
             ...TRemainingAccounts,
         ]
     >;
@@ -136,7 +146,7 @@ export function getCloseInstruction<
     const programAddress = typeof programAddressInput === 'string' ? programAddressInput : programAddressInput.address;
 
     // Account meta helper.
-    const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
+    const getAccountMeta = getAccountMetaFactory(programAddress, 'omitted');
 
     // Original accounts.
     const originalAccounts = {
@@ -157,7 +167,7 @@ export function getCloseInstruction<
             getAccountMeta('destinationAccount', accounts.destinationAccount),
             getAccountMeta('authority', accounts.authority),
             getAccountMeta('programAccount', accounts.programAccount),
-        ],
+        ].filter(<T>(x: T | undefined): x is T => x !== undefined),
         data: getCloseInstructionDataEncoder().encode({}),
         programAddress,
     } as CloseInstruction<
@@ -198,10 +208,10 @@ export function parseCloseInstruction<TProgram extends string, TAccountMetas ext
         InstructionWithAccounts<TAccountMetas> &
         InstructionWithData<ReadonlyUint8Array>,
 ): ParsedCloseInstruction<TProgram, TAccountMetas> {
-    if (instruction.accounts.length < 4) {
+    if (instruction.accounts.length < 2) {
         throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS, {
             actualAccountMetas: instruction.accounts.length,
-            expectedAccountMetas: 4,
+            expectedAccountMetas: 2,
         });
     }
     let accountIndex = 0;
@@ -210,9 +220,11 @@ export function parseCloseInstruction<TProgram extends string, TAccountMetas ext
         accountIndex += 1;
         return accountMeta;
     };
+    let optionalAccountsRemaining = instruction.accounts.length - 2;
     const getNextOptionalAccount = () => {
-        const accountMeta = getNextAccount();
-        return accountMeta.address === LOADER_V3_PROGRAM_ADDRESS ? undefined : accountMeta;
+        if (optionalAccountsRemaining === 0) return undefined;
+        optionalAccountsRemaining -= 1;
+        return getNextAccount();
     };
     return {
         programAddress: instruction.programAddress,

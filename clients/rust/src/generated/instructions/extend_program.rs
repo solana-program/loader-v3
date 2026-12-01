@@ -49,19 +49,9 @@ impl ExtendProgram {
                 system_program,
                 false,
             ));
-        } else {
-            accounts.push(solana_instruction::AccountMeta::new_readonly(
-                crate::LOADER_V3_ID,
-                false,
-            ));
         }
         if let Some(payer) = self.payer {
             accounts.push(solana_instruction::AccountMeta::new(payer, true));
-        } else {
-            accounts.push(solana_instruction::AccountMeta::new_readonly(
-                crate::LOADER_V3_ID,
-                false,
-            ));
         }
         accounts.extend_from_slice(remaining_accounts);
         let mut data = ExtendProgramInstructionData::new().try_to_vec().unwrap();
@@ -280,19 +270,9 @@ impl<'a, 'b> ExtendProgramCpi<'a, 'b> {
                 *system_program.key,
                 false,
             ));
-        } else {
-            accounts.push(solana_instruction::AccountMeta::new_readonly(
-                crate::LOADER_V3_ID,
-                false,
-            ));
         }
         if let Some(payer) = self.payer {
             accounts.push(solana_instruction::AccountMeta::new(*payer.key, true));
-        } else {
-            accounts.push(solana_instruction::AccountMeta::new_readonly(
-                crate::LOADER_V3_ID,
-                false,
-            ));
         }
         remaining_accounts.iter().for_each(|remaining_account| {
             accounts.push(solana_instruction::AccountMeta {
