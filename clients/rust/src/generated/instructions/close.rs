@@ -44,19 +44,9 @@ impl Close {
             accounts.push(solana_instruction::AccountMeta::new_readonly(
                 authority, true,
             ));
-        } else {
-            accounts.push(solana_instruction::AccountMeta::new_readonly(
-                crate::LOADER_V3_ID,
-                false,
-            ));
         }
         if let Some(program_account) = self.program_account {
             accounts.push(solana_instruction::AccountMeta::new(program_account, false));
-        } else {
-            accounts.push(solana_instruction::AccountMeta::new_readonly(
-                crate::LOADER_V3_ID,
-                false,
-            ));
         }
         accounts.extend_from_slice(remaining_accounts);
         let data = CloseInstructionData::new().try_to_vec().unwrap();
@@ -254,20 +244,10 @@ impl<'a, 'b> CloseCpi<'a, 'b> {
                 *authority.key,
                 true,
             ));
-        } else {
-            accounts.push(solana_instruction::AccountMeta::new_readonly(
-                crate::LOADER_V3_ID,
-                false,
-            ));
         }
         if let Some(program_account) = self.program_account {
             accounts.push(solana_instruction::AccountMeta::new(
                 *program_account.key,
-                false,
-            ));
-        } else {
-            accounts.push(solana_instruction::AccountMeta::new_readonly(
-                crate::LOADER_V3_ID,
                 false,
             ));
         }
