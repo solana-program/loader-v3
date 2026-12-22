@@ -1,5 +1,4 @@
 import { execSync } from 'node:child_process';
-import * as c from 'codama';
 
 const nightly = execSync('make --no-print-directory rust-toolchain-nightly').toString().trim();
 
@@ -15,21 +14,6 @@ export default {
                         publicKey: 'BPFLoaderUpgradeab1e11111111111111111111111',
                     },
                 },
-            ],
-        },
-        {
-            from: 'codama#bottomUpTransformerVisitor',
-            args: [
-                [
-                    {
-                        select: '[instructionNode]write.[instructionArgumentNode]bytes',
-                        transform: node => {
-                            c.assertIsNode(node, 'instructionArgumentNode');
-                            c.assertIsNode(node.type, 'sizePrefixTypeNode');
-                            return { ...node, type: { ...node.type, prefix: c.numberTypeNode('u64') } };
-                        },
-                    },
-                ],
             ],
         },
     ],
